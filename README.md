@@ -36,6 +36,17 @@ See `REVIEW_NOTES.md` for how the parts fit together and known gaps.
 - **Voltage monitoring**: detecting readings outside the normal range
 - **Anomaly detection**: spotting sudden increases in energy use
 
+## Dataset
+
+`producer/data/energydata_complete.csv` is the UCI Appliances Energy Prediction dataset:
+19,735 rows of 10-minute energy readings from 2016-01-11 to 2016-05-27
+(https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction). Each row becomes five
+Kafka events, so one full pass is 98,675 events.
+
+`producer/data/energy_uncleaned.csv` is a 49-row sample with deliberate data-quality issues
+(missing cells, `unknown` / `N/A` text, a duplicate row, a bad timestamp, a 99999 Wh outlier),
+used to demonstrate the cleaning stage.
+
 ## Prerequisites
 
 - Docker Desktop (with WSL 2 on Windows)
@@ -85,7 +96,7 @@ docker exec -i postgres psql -U energy -d energy_db < anomaly-detection/anomalie
 
 Each part has its own README with exact commands:
 
-- `producer/README.md` — start sending events (`python producer.py --broker localhost:9092 --topic energy-raw --interval 2 --loop`)
+- `producer/README.md`: start sending events (`python producer.py --csv data/energydata_complete.csv --broker localhost:9092 --topic energy-raw --interval 0.2`)
 - `spark-a-peak-renewable/README.md` — `python spark_a.py --from-beginning`
 - `spark-b-devices-voltage/README.md` — spark-submit inside a Docker container on `energy-net`
 - `anomaly-detection/anomaly_detection.py` — `python anomaly_detection.py` (runs locally)

@@ -6,7 +6,11 @@ and solar generation, then publish JSON events to the Kafka topic `energy-raw`.
 
 ## Project files
 - `producer.py` — converts each CSV row into device-level events and publishes them.
-- `data/energy_uncleaned.csv` — intentionally uncleaned raw dataset for testing data-quality handling.
+- `data/energydata_complete.csv`: the full UCI Appliances Energy Prediction dataset (19,735 rows of
+  10-minute readings, 2016-01-11 to 2016-05-27). This is the dataset the pipeline runs on.
+- `data/energy_uncleaned.csv`: small 49-row sample with deliberate data-quality issues (missing
+  cells, `unknown` / `N/A` text, a duplicate row, a `not-a-date` timestamp, a 99999 Wh outlier,
+  negative values, padded whitespace). Kept as the dirty input for the cleaning demo.
 - `requirements.txt` — Python dependency.
 
 ## Event format
@@ -71,11 +75,20 @@ This prints the JSON events that would be sent.
 
 ## 4. Send events to Kafka
 ```bash
-python producer.py --broker localhost:9092 --topic energy-raw --interval 2 --loop
+python producer.py --csv data/energydata_complete.csv --broker localhost:9092 --topic energy-raw --interval 0.2
 ```
-- `--interval 2`: wait two seconds after each source row.
-- `--loop`: replay the CSV continuously to simulate a live stream.
+- `--csv`: which dataset to stream. The default is `data/energy_uncleaned.csv` (the 49-row dirty
+  sample); pass the UCI file to run on the full dataset.
+- `--interval 0.2`: wait 0.2 seconds after each source row, so the whole 19,735-row dataset
+  streams in about an hour like a live feed. Use `--interval 0` to push it all in seconds.
+- `--loop`: replay the CSV continuously after the last row.
 - Stop with `Ctrl+C`.
+- Each CSV row becomes five Kafka events, so one full pass of the UCI dataset is 98,675 events.
+
+To stream the dirty sample instead:
+```bash
+python producer.py --csv data/energy_uncleaned.csv --broker localhost:9092 --topic energy-raw --interval 2 --loop
+```
 
 ## 5. Verify messages
 With Kafka's console consumer (command depends on your Kafka installation), read from
@@ -87,23 +100,22 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic energy-raw -
 
 On Windows, the script may be named `kafka-console-consumer.bat`.
 
-## 6. Use the UCI dataset
-The code supports the UCI **Appliances Energy Prediction** CSV format:
+## 6. Dataset format
+`data/energydata_complete.csv` is the UCI **Appliances Energy Prediction** dataset
+(19,735 rows, 10-minute intervals, from 2016-01-11 to 2016-05-27), downloaded from
+https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction
+The code reads these columns:
 - `date` — timestamp
 - `Appliances` — appliance energy in Wh per 10-minute interval
 - `lights` — lighting energy in Wh per 10-minute interval
 - `T_out` — outdoor temperature (optional)
 
-Download the dataset from the UCI Machine Learning Repository and pass its CSV path:
-
-```bash
-python producer.py --csv path/to/energydata_complete.csv --broker localhost:9092 --topic energy-raw --interval 2 --loop
-```
+Run it with `--csv data/energydata_complete.csv` (see step 4).
 
 The UCI dataset does not contain solar generation readings. The producer therefore simulates
 solar output using an approximate daylight curve when `solar_irradiance_wm2` is absent.
-The included `sample_energy.csv` is a demo dataset for testing; it is generated sample data,
-not an original UCI download.
+The small `data/energy_uncleaned.csv` file is generated sample data with deliberate quality
+issues, not an original UCI download.
 
 ## Notes for integration
 - Topic: `energy-raw`
