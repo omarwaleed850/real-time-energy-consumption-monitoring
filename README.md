@@ -19,9 +19,9 @@ Data Source -> Kafka (energy-raw) -> NiFi (ETL) -> Kafka (energy-clean) -> Spark
 
 | Folder | Part |
 |--------|------|
-| `docker-compose.yml` | Infrastructure: Zookeeper, Kafka, PostgreSQL, NiFi |
+| `docker-compose.yml` | Infrastructure: Zookeeper, Kafka, PostgreSQL, NiFi, and the producer service |
 | `nifi/` | NiFi flow (`flow.json.gz`) |
-| `producer/` | Data producer: CSV -> JSON events -> Kafka `energy-raw` |
+| `producer/` | Data producer: CSV -> JSON events -> Kafka `energy-raw` (also runs as the `producer` service) |
 | `spark-a-peak-renewable/` | Spark A: peak usage hours + renewable vs consumption |
 | `spark-b-devices-voltage/` | Spark B: per-device consumption + voltage stats and alerts |
 | `anomaly-detection/` | Anomaly detection: z-score spikes per device |
@@ -56,14 +56,20 @@ used to demonstrate the cleaning stage.
 
 ## Getting Started
 
-### 1. Start the infrastructure
+### 1. Start the stack
 
 ```bash
 docker compose up -d
 docker ps
 ```
 
-You should see 4 running containers: `zookeeper`, `kafka`, `postgres`, `nifi`.
+You should see 5 running containers: `zookeeper`, `kafka`, `postgres`, `nifi`, `producer`.
+
+This one command starts everything, including the producer that streams
+`producer/data/household_power_consumption.csv` into `energy-raw`. The producer container
+waits for Kafka and for the `energy-raw` topic before it sends anything (up to about two
+minutes each), so do step 2 next and it will start on its own. See
+[Producer as a service](#producer-as-a-service-docker) for what it does and how to control it.
 
 ### 2. Create the Kafka topics
 
@@ -96,10 +102,62 @@ docker exec -i postgres psql -U energy -d energy_db < anomaly-detection/anomalie
 
 Each part has its own README with exact commands:
 
-- `producer/README.md`: start sending events (`python producer.py --csv data/household_power_consumption.csv --broker localhost:9092 --topic energy-raw --interval 0.02`)
+- `producer/README.md`: how to send events by hand (`python producer.py --csv data/household_power_consumption.csv --broker localhost:9092 --topic energy-raw --interval 0.02`). Not needed for the demo: the `producer` service already streams the dataset into `energy-raw`. Stop it first (`docker compose stop producer`) if you want to run the producer by hand instead.
 - `spark-a-peak-renewable/README.md` — `python spark_a.py --from-beginning`
 - `spark-b-devices-voltage/README.md` — spark-submit inside a Docker container on `energy-net`
 - `anomaly-detection/anomaly_detection.py` — `python anomaly_detection.py` (runs locally)
+
+## Producer as a service (Docker)
+
+The `producer` service in `docker-compose.yml` builds `producer/Dockerfile` and runs
+`producer.py` on the household dataset, so the pipeline feeds itself without a second terminal.
+
+- **Dataset:** `producer/data/household_power_consumption.csv`, mounted read-only at `/app/data`.
+  The dataset is not baked into the image, so editing the CSV only needs a container restart.
+- **Broker:** `kafka:29092` (the in-network listener), topic `energy-raw`.
+- **Interval:** `--interval 1` (one dataset row per second, the live-feed pace from
+  `producer/README.md`; one full pass takes about 2.8 hours).
+- **Start-up wait:** the container waits for the broker, then for the `energy-raw` topic,
+  before it sends. Both waits are bounded (60 attempts, 2s apart) and log each attempt, so a
+  cold start recovers instead of crashing, and a broken broker fails with a clear message.
+- **Exit:** the container stops when the CSV ends (`restart: "no"`). It does not loop.
+
+```bash
+docker compose logs -f producer        # watch it produce
+docker compose stop producer           # stop just the producer, keep the rest running
+docker compose restart producer        # replay the dataset from the top
+docker compose up -d producer          # start it again
+```
+
+Change the pace or the file without editing the compose file:
+
+```bash
+# full 10,080 rows in about 3.5 minutes
+docker compose run --rm producer --csv data/household_power_consumption.csv --broker kafka:29092 --topic energy-raw --interval 0.02
+
+# keep replaying the dataset forever
+docker compose run --rm producer --csv data/household_power_consumption.csv --broker kafka:29092 --topic energy-raw --interval 1 --loop
+
+# the dirty 49-row sample for the NiFi cleaning demo
+docker compose run --rm producer --csv data/energy_uncleaned.csv --broker kafka:29092 --topic energy-raw --interval 2 --loop
+```
+
+To change the default permanently, edit the `command:` list of the `producer` service in
+`docker-compose.yml`.
+
+### Running the producer outside Docker
+
+Docker is optional for the producer. The plain Python route documented in
+`producer/README.md` still works exactly as before and talks to the host port `9092`:
+
+```bash
+cd producer
+python -m venv .venv && .venv\Scripts\activate      # source .venv/bin/activate on macOS/Linux
+pip install -r requirements.txt
+python producer.py --csv data/household_power_consumption.csv --broker localhost:9092 --topic energy-raw --interval 0.02
+```
+
+Do not run both at once on the same topic unless you want double data.
 
 ## Connection Settings
 
@@ -125,4 +183,7 @@ docker compose down          # stop everything (data is kept)
 docker compose up -d         # start again
 docker compose logs kafka    # view Kafka logs
 docker compose logs nifi     # view NiFi logs
+docker compose logs -f producer   # watch the producer send events
+docker compose stop producer      # stop only the producer
+docker compose restart producer   # replay the dataset
 ```

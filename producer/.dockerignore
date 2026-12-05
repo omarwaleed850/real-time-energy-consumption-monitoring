@@ -1,0 +1,5 @@
+# The dataset is mounted at runtime (./producer/data:/app/data), so it is not baked into the image.
+data/
+.venv/
+__pycache__/
+*.pyc

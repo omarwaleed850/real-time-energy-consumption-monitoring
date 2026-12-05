@@ -46,6 +46,22 @@ This distinction lets downstream Spark jobs separate consumption from renewable 
 The Kafka broker and topic are expected to be provided by the infrastructure task.
 Create the topic if it does not already exist, using your Kafka environment's topic tool.
 
+## Run it as a Docker service (optional)
+
+The team `docker-compose.yml` already runs this producer, so you do not need a Python
+environment for the demo:
+
+```bash
+docker compose up -d          # from the repo root; starts the producer with the stack
+docker compose logs -f producer
+docker compose stop producer  # stop only the producer
+```
+
+That service uses `Dockerfile` + `docker-entrypoint.sh` in this folder. The entrypoint waits
+for Kafka and for the `energy-raw` topic (bounded retries) before it starts sending, and the
+dataset is mounted at `/app/data`. The rest of this README is the plain-Python route, which
+still works unchanged and is what you use when running the producer outside Docker.
+
 ## 2. Install Python dependency
 From this folder:
 
