@@ -1,0 +1,603 @@
+{
+ "encodingVersion": {
+  "majorVersion": 2,
+  "minorVersion": 0
+ },
+ "maxTimerDrivenThreadCount": 10,
+ "maxEventDrivenThreadCount": 1,
+ "registries": [],
+ "parameterContexts": [],
+ "parameterProviders": [],
+ "controllerServices": [],
+ "reportingTasks": [],
+ "templates": [],
+ "rootGroup": {
+  "identifier": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+  "instanceIdentifier": "1a5571e7-01a2-1000-5e01-04e205c3560f",
+  "name": "NiFi Flow",
+  "comments": "",
+  "position": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "processGroups": [],
+  "remoteProcessGroups": [],
+  "processors": [
+   {
+    "identifier": "e9af3013-4a7c-3c25-97b7-0ff8f6bc616a",
+    "instanceIdentifier": "1a80ae15-01a2-1000-2fe2-4a50ecc1858c",
+    "name": "PublishKafkaRecord_2_6",
+    "comments": "",
+    "position": {
+     "x": 168.0,
+     "y": 40.0
+    },
+    "type": "org.apache.nifi.processors.kafka.pubsub.PublishKafkaRecord_2_6",
+    "bundle": {
+     "group": "org.apache.nifi",
+     "artifact": "nifi-kafka-2-6-nar",
+     "version": "1.25.0"
+    },
+    "properties": {
+     "compression.type": "none",
+     "record-writer": "1a7ed4c8-01a2-1000-14bd-ac99cacb3a65",
+     "bootstrap.servers": "kafka:29092",
+     "sasl.mechanism": "GSSAPI",
+     "max.block.ms": "5 sec",
+     "record-reader": "097997d9-fbc6-4919-ba45-887877d9c451",
+     "message-header-encoding": "UTF-8",
+     "ack.wait.time": "5 secs",
+     "use-transactions": "false",
+     "acks": "all",
+     "Record Metadata Strategy": "Use Configured Values",
+     "security.protocol": "PLAINTEXT",
+     "max.request.size": "1 MB",
+     "sasl.token.auth": "false",
+     "Failure Strategy": "Route to Failure",
+     "partitioner.class": "org.apache.kafka.clients.producer.internals.DefaultPartitioner",
+     "topic": "energy-clean",
+     "publish-strategy": "USE_VALUE"
+    },
+    "propertyDescriptors": {},
+    "style": {},
+    "schedulingPeriod": "0 sec",
+    "schedulingStrategy": "TIMER_DRIVEN",
+    "executionNode": "ALL",
+    "penaltyDuration": "30 sec",
+    "yieldDuration": "1 sec",
+    "bulletinLevel": "WARN",
+    "runDurationMillis": 0,
+    "concurrentlySchedulableTaskCount": 1,
+    "autoTerminatedRelationships": [
+     "success",
+     "failure"
+    ],
+    "scheduledState": "RUNNING",
+    "retryCount": 10,
+    "retriedRelationships": [],
+    "backoffMechanism": "PENALIZE_FLOWFILE",
+    "maxBackoffPeriod": "10 mins",
+    "componentType": "PROCESSOR",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "f6a44334-abc0-3dc1-9256-a1a15df6d031",
+    "instanceIdentifier": "1a7f9fc7-01a2-1000-454c-bd4cdf93b6b4",
+    "name": "ConsumeKafkaRecord_2_6",
+    "comments": "",
+    "position": {
+     "x": 168.0,
+     "y": -152.0
+    },
+    "type": "org.apache.nifi.processors.kafka.pubsub.ConsumeKafkaRecord_2_6",
+    "bundle": {
+     "group": "org.apache.nifi",
+     "artifact": "nifi-kafka-2-6-nar",
+     "version": "1.25.0"
+    },
+    "properties": {
+     "Commit Offsets": "true",
+     "output-strategy": "USE_VALUE",
+     "record-writer": "1a7ed4c8-01a2-1000-14bd-ac99cacb3a65",
+     "group.id": "nifi-energy-6",
+     "bootstrap.servers": "kafka:29092",
+     "topic_type": "names",
+     "max-uncommit-offset-wait": "1 secs",
+     "sasl.mechanism": "GSSAPI",
+     "honor-transactions": "true",
+     "record-reader": "1a7e9242-01a2-1000-ca96-f9c352f7a5e4",
+     "message-header-encoding": "UTF-8",
+     "key-format": "byte-array",
+     "max.poll.records": "10000",
+     "security.protocol": "PLAINTEXT",
+     "sasl.token.auth": "false",
+     "Communications Timeout": "60 secs",
+     "topic": "energy-raw",
+     "separate-by-key": "false",
+     "key-attribute-encoding": "utf-8",
+     "auto.offset.reset": "earliest"
+    },
+    "propertyDescriptors": {},
+    "style": {},
+    "schedulingPeriod": "0 sec",
+    "schedulingStrategy": "TIMER_DRIVEN",
+    "executionNode": "ALL",
+    "penaltyDuration": "30 sec",
+    "yieldDuration": "1 sec",
+    "bulletinLevel": "WARN",
+    "runDurationMillis": 0,
+    "concurrentlySchedulableTaskCount": 1,
+    "autoTerminatedRelationships": [
+     "parse.failure"
+    ],
+    "scheduledState": "RUNNING",
+    "retryCount": 10,
+    "retriedRelationships": [],
+    "backoffMechanism": "PENALIZE_FLOWFILE",
+    "maxBackoffPeriod": "10 mins",
+    "componentType": "PROCESSOR",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "ea1ca75a-567a-333f-8c67-abb2d8f00c43",
+    "instanceIdentifier": "1abec819-01a2-1000-fc81-d2aeab07b042",
+    "name": "QueryRecord",
+    "comments": "",
+    "position": {
+     "x": 1064.0,
+     "y": -176.0
+    },
+    "type": "org.apache.nifi.processors.standard.QueryRecord",
+    "bundle": {
+     "group": "org.apache.nifi",
+     "artifact": "nifi-standard-nar",
+     "version": "1.25.0"
+    },
+    "properties": {
+     "cache-schema": "true",
+     "dbf-default-precision": "10",
+     "record-writer": "1a7ed4c8-01a2-1000-14bd-ac99cacb3a65",
+     "cleaned": "SELECT\n  TRIM(\"timestamp\") AS \"timestamp\",\n  TRIM(location) AS site_id,\n  CASE LOWER(TRIM(device_type))\n    WHEN 'air_conditioner' THEN 'AC'\n    WHEN 'refrigerator' THEN 'Refrigerator'\n    WHEN 'lighting' THEN 'Lights'\n    WHEN 'washing_machine' THEN 'Washing Machine'\n    WHEN 'solar_panel' THEN 'Solar'\n    ELSE TRIM(device_type)\n  END AS device,\n  LOWER(TRIM(metric_type)) AS \"type\",\n  ROUND(energy_wh / 1000.0, 3) AS energy_kwh,\n  ROUND(voltage_v, 1) AS voltage\nFROM FLOWFILE",
+     "record-reader": "1a7e9242-01a2-1000-ca96-f9c352f7a5e4",
+     "include-zero-record-flowfiles": "true",
+     "dbf-default-scale": "0"
+    },
+    "propertyDescriptors": {},
+    "style": {},
+    "schedulingPeriod": "0 sec",
+    "schedulingStrategy": "TIMER_DRIVEN",
+    "executionNode": "ALL",
+    "penaltyDuration": "30 sec",
+    "yieldDuration": "1 sec",
+    "bulletinLevel": "WARN",
+    "runDurationMillis": 0,
+    "concurrentlySchedulableTaskCount": 1,
+    "autoTerminatedRelationships": [
+     "original",
+     "failure"
+    ],
+    "scheduledState": "RUNNING",
+    "retryCount": 10,
+    "retriedRelationships": [],
+    "backoffMechanism": "PENALIZE_FLOWFILE",
+    "maxBackoffPeriod": "10 mins",
+    "componentType": "PROCESSOR",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "1dbc787c-d13f-36af-b6ae-719bda0a3f4a",
+    "instanceIdentifier": "1a7fe2a6-01a2-1000-cdf3-68c04e2ad4af",
+    "name": "QueryRecord",
+    "comments": "",
+    "position": {
+     "x": 1056.0,
+     "y": 376.0
+    },
+    "type": "org.apache.nifi.processors.standard.QueryRecord",
+    "bundle": {
+     "group": "org.apache.nifi",
+     "artifact": "nifi-standard-nar",
+     "version": "1.25.0"
+    },
+    "properties": {
+     "valid": "SELECT * FROM FLOWFILE\nWHERE \"timestamp\" IS NOT NULL\n  AND site_id IS NOT NULL\n  AND device IN ('AC','Refrigerator','Lights','TV','Computer','Washing Machine','Solar')\n  AND \"type\" IN ('consumption','generation')\n  AND energy_kwh IS NOT NULL AND energy_kwh >= 0 AND energy_kwh <= 5\n  AND voltage IS NOT NULL AND voltage BETWEEN 0 AND 300",
+     "cache-schema": "true",
+     "dbf-default-precision": "10",
+     "record-writer": "1a7ed4c8-01a2-1000-14bd-ac99cacb3a65",
+     "invalid": "SELECT * FROM FLOWFILE\nWHERE \"timestamp\" IS NULL\n  OR site_id IS NULL\n  OR device IS NULL OR device NOT IN ('AC','Refrigerator','Lights','TV','Computer','Washing Machine','Solar')\n  OR \"type\" IS NULL OR \"type\" NOT IN ('consumption','generation')\n  OR energy_kwh IS NULL OR energy_kwh < 0 OR energy_kwh > 5\n  OR voltage IS NULL OR voltage < 0 OR voltage > 300",
+     "record-reader": "097997d9-fbc6-4919-ba45-887877d9c451",
+     "include-zero-record-flowfiles": "true",
+     "dbf-default-scale": "0"
+    },
+    "propertyDescriptors": {},
+    "style": {},
+    "schedulingPeriod": "0 sec",
+    "schedulingStrategy": "TIMER_DRIVEN",
+    "executionNode": "ALL",
+    "penaltyDuration": "30 sec",
+    "yieldDuration": "1 sec",
+    "bulletinLevel": "WARN",
+    "runDurationMillis": 0,
+    "concurrentlySchedulableTaskCount": 1,
+    "autoTerminatedRelationships": [
+     "original"
+    ],
+    "scheduledState": "RUNNING",
+    "retryCount": 10,
+    "retriedRelationships": [],
+    "backoffMechanism": "PENALIZE_FLOWFILE",
+    "maxBackoffPeriod": "10 mins",
+    "componentType": "PROCESSOR",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "f8bf1f05-dc1b-3ce4-9c89-0318c9f2953d",
+    "instanceIdentifier": "1a80899e-01a2-1000-eb99-4015cdd2c609",
+    "name": "PublishKafkaRecord_2_6",
+    "comments": "",
+    "position": {
+     "x": 184.0,
+     "y": 416.0
+    },
+    "type": "org.apache.nifi.processors.kafka.pubsub.PublishKafkaRecord_2_6",
+    "bundle": {
+     "group": "org.apache.nifi",
+     "artifact": "nifi-kafka-2-6-nar",
+     "version": "1.25.0"
+    },
+    "properties": {
+     "compression.type": "none",
+     "record-writer": "1a7ed4c8-01a2-1000-14bd-ac99cacb3a65",
+     "bootstrap.servers": "kafka:29092",
+     "sasl.mechanism": "GSSAPI",
+     "max.block.ms": "5 sec",
+     "record-reader": "097997d9-fbc6-4919-ba45-887877d9c451",
+     "message-header-encoding": "UTF-8",
+     "ack.wait.time": "5 secs",
+     "use-transactions": "false",
+     "acks": "all",
+     "Record Metadata Strategy": "Use Configured Values",
+     "security.protocol": "PLAINTEXT",
+     "max.request.size": "1 MB",
+     "sasl.token.auth": "false",
+     "Failure Strategy": "Route to Failure",
+     "partitioner.class": "org.apache.kafka.clients.producer.internals.DefaultPartitioner",
+     "topic": "energy-invalid",
+     "publish-strategy": "USE_VALUE"
+    },
+    "propertyDescriptors": {},
+    "style": {},
+    "schedulingPeriod": "0 sec",
+    "schedulingStrategy": "TIMER_DRIVEN",
+    "executionNode": "ALL",
+    "penaltyDuration": "30 sec",
+    "yieldDuration": "1 sec",
+    "bulletinLevel": "WARN",
+    "runDurationMillis": 0,
+    "concurrentlySchedulableTaskCount": 1,
+    "autoTerminatedRelationships": [
+     "success",
+     "failure"
+    ],
+    "scheduledState": "RUNNING",
+    "retryCount": 10,
+    "retriedRelationships": [],
+    "backoffMechanism": "PENALIZE_FLOWFILE",
+    "maxBackoffPeriod": "10 mins",
+    "componentType": "PROCESSOR",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   }
+  ],
+  "inputPorts": [],
+  "outputPorts": [],
+  "connections": [
+   {
+    "identifier": "4ac9624c-7050-3d10-936b-578ec45ff13e",
+    "instanceIdentifier": "1ad6d95f-01a2-1000-c586-8f4f38d3d77f",
+    "name": "",
+    "source": {
+     "id": "1dbc787c-d13f-36af-b6ae-719bda0a3f4a",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "QueryRecord",
+     "comments": "",
+     "instanceIdentifier": "1a7fe2a6-01a2-1000-cdf3-68c04e2ad4af"
+    },
+    "destination": {
+     "id": "f8bf1f05-dc1b-3ce4-9c89-0318c9f2953d",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "PublishKafkaRecord_2_6",
+     "comments": "",
+     "instanceIdentifier": "1a80899e-01a2-1000-eb99-4015cdd2c609"
+    },
+    "labelIndex": 1,
+    "zIndex": 0,
+    "selectedRelationships": [
+     "failure"
+    ],
+    "backPressureObjectThreshold": 10000,
+    "backPressureDataSizeThreshold": "1 GB",
+    "flowFileExpiration": "0 sec",
+    "prioritizers": [],
+    "bends": [
+     {
+      "x": 784.0,
+      "y": 512.0
+     }
+    ],
+    "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+    "partitioningAttribute": "",
+    "loadBalanceCompression": "DO_NOT_COMPRESS",
+    "componentType": "CONNECTION",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "e2d305f4-a49b-349a-985a-ad1add530c16",
+    "instanceIdentifier": "1a99f62f-01a2-1000-3c88-9aaec847f7f2",
+    "name": "",
+    "source": {
+     "id": "1dbc787c-d13f-36af-b6ae-719bda0a3f4a",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "QueryRecord",
+     "comments": "",
+     "instanceIdentifier": "1a7fe2a6-01a2-1000-cdf3-68c04e2ad4af"
+    },
+    "destination": {
+     "id": "e9af3013-4a7c-3c25-97b7-0ff8f6bc616a",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "PublishKafkaRecord_2_6",
+     "comments": "",
+     "instanceIdentifier": "1a80ae15-01a2-1000-2fe2-4a50ecc1858c"
+    },
+    "labelIndex": 1,
+    "zIndex": 0,
+    "selectedRelationships": [
+     "valid"
+    ],
+    "backPressureObjectThreshold": 10000,
+    "backPressureDataSizeThreshold": "1 GB",
+    "flowFileExpiration": "0 sec",
+    "prioritizers": [],
+    "bends": [],
+    "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+    "partitioningAttribute": "",
+    "loadBalanceCompression": "DO_NOT_COMPRESS",
+    "componentType": "CONNECTION",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "ebd4200d-f8a2-3460-8e32-06878d02d6ed",
+    "instanceIdentifier": "1ac005ea-01a2-1000-630e-ee2b017cf3cd",
+    "name": "",
+    "source": {
+     "id": "f6a44334-abc0-3dc1-9256-a1a15df6d031",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "ConsumeKafkaRecord_2_6",
+     "comments": "",
+     "instanceIdentifier": "1a7f9fc7-01a2-1000-454c-bd4cdf93b6b4"
+    },
+    "destination": {
+     "id": "ea1ca75a-567a-333f-8c67-abb2d8f00c43",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "QueryRecord",
+     "comments": "",
+     "instanceIdentifier": "1abec819-01a2-1000-fc81-d2aeab07b042"
+    },
+    "labelIndex": 1,
+    "zIndex": 0,
+    "selectedRelationships": [
+     "success"
+    ],
+    "backPressureObjectThreshold": 10000,
+    "backPressureDataSizeThreshold": "1 GB",
+    "flowFileExpiration": "0 sec",
+    "prioritizers": [],
+    "bends": [],
+    "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+    "partitioningAttribute": "",
+    "loadBalanceCompression": "DO_NOT_COMPRESS",
+    "componentType": "CONNECTION",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "131f5c7d-4e31-3660-9492-53f96b3f1f06",
+    "instanceIdentifier": "1ac01b48-01a2-1000-77e4-64cf159c7366",
+    "name": "",
+    "source": {
+     "id": "ea1ca75a-567a-333f-8c67-abb2d8f00c43",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "QueryRecord",
+     "comments": "",
+     "instanceIdentifier": "1abec819-01a2-1000-fc81-d2aeab07b042"
+    },
+    "destination": {
+     "id": "1dbc787c-d13f-36af-b6ae-719bda0a3f4a",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "QueryRecord",
+     "comments": "",
+     "instanceIdentifier": "1a7fe2a6-01a2-1000-cdf3-68c04e2ad4af"
+    },
+    "labelIndex": 1,
+    "zIndex": 0,
+    "selectedRelationships": [
+     "cleaned"
+    ],
+    "backPressureObjectThreshold": 10000,
+    "backPressureDataSizeThreshold": "1 GB",
+    "flowFileExpiration": "0 sec",
+    "prioritizers": [],
+    "bends": [],
+    "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+    "partitioningAttribute": "",
+    "loadBalanceCompression": "DO_NOT_COMPRESS",
+    "componentType": "CONNECTION",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "25bb0bd7-a8fc-3db4-a587-172c8f9e1b7c",
+    "instanceIdentifier": "1a9a15b6-01a2-1000-c765-29aa280f0226",
+    "name": "",
+    "source": {
+     "id": "1dbc787c-d13f-36af-b6ae-719bda0a3f4a",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "QueryRecord",
+     "comments": "",
+     "instanceIdentifier": "1a7fe2a6-01a2-1000-cdf3-68c04e2ad4af"
+    },
+    "destination": {
+     "id": "f8bf1f05-dc1b-3ce4-9c89-0318c9f2953d",
+     "type": "PROCESSOR",
+     "groupId": "5806c3f1-6585-3c6d-896e-95214f39dd94",
+     "name": "PublishKafkaRecord_2_6",
+     "comments": "",
+     "instanceIdentifier": "1a80899e-01a2-1000-eb99-4015cdd2c609"
+    },
+    "labelIndex": 1,
+    "zIndex": 0,
+    "selectedRelationships": [
+     "invalid"
+    ],
+    "backPressureObjectThreshold": 10000,
+    "backPressureDataSizeThreshold": "1 GB",
+    "flowFileExpiration": "0 sec",
+    "prioritizers": [],
+    "bends": [],
+    "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+    "partitioningAttribute": "",
+    "loadBalanceCompression": "DO_NOT_COMPRESS",
+    "componentType": "CONNECTION",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   }
+  ],
+  "labels": [],
+  "funnels": [],
+  "controllerServices": [
+   {
+    "identifier": "1a7e9242-01a2-1000-ca96-f9c352f7a5e4",
+    "instanceIdentifier": "1a7e9242-01a2-1000-ca96-f9c352f7a5e4",
+    "name": "JsonTreeReader",
+    "comments": "",
+    "type": "org.apache.nifi.json.JsonTreeReader",
+    "bundle": {
+     "group": "org.apache.nifi",
+     "artifact": "nifi-record-serialization-services-nar",
+     "version": "1.25.0"
+    },
+    "properties": {
+     "Max String Length": "20 MB",
+     "schema-application-strategy": "SELECTED_PART",
+     "schema-name": "${schema.name}",
+     "starting-field-strategy": "ROOT_NODE",
+     "schema-access-strategy": "schema-text-property",
+     "schema-text": "{\n  \"type\": \"record\",\n  \"name\": \"energy\",\n  \"fields\": [\n    {\"name\": \"event_id\", \"type\": [\"null\", \"string\"], \"default\": null},\n    {\"name\": \"timestamp\", \"type\": [\"null\", \"string\"], \"default\": null},\n    {\"name\": \"device_id\", \"type\": [\"null\", \"string\"], \"default\": null},\n    {\"name\": \"device_type\", \"type\": [\"null\", \"string\"], \"default\": null},\n    {\"name\": \"metric_type\", \"type\": [\"null\", \"string\"], \"default\": null},\n    {\"name\": \"power_w\", \"type\": [\"null\", \"double\"], \"default\": null},\n    {\"name\": \"voltage_v\", \"type\": [\"null\", \"double\"], \"default\": null},\n    {\"name\": \"current_a\", \"type\": [\"null\", \"double\"], \"default\": null},\n    {\"name\": \"energy_wh\", \"type\": [\"null\", \"double\"], \"default\": null},\n    {\"name\": \"outdoor_temp_c\", \"type\": [\"null\", \"double\"], \"default\": null},\n    {\"name\": \"location\", \"type\": [\"null\", \"string\"], \"default\": null},\n    {\"name\": \"source\", \"type\": [\"null\", \"string\"], \"default\": null},\n    {\"name\": \"row_number\", \"type\": [\"null\", \"long\"], \"default\": null}\n  ]\n}",
+     "Allow Comments": "false"
+    },
+    "propertyDescriptors": {},
+    "controllerServiceApis": [
+     {
+      "type": "org.apache.nifi.serialization.RecordReaderFactory",
+      "bundle": {
+       "group": "org.apache.nifi",
+       "artifact": "nifi-standard-services-api-nar",
+       "version": "1.25.0"
+      }
+     }
+    ],
+    "scheduledState": "ENABLED",
+    "bulletinLevel": "WARN",
+    "componentType": "CONTROLLER_SERVICE",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "1a7ed4c8-01a2-1000-14bd-ac99cacb3a65",
+    "instanceIdentifier": "1a7ed4c8-01a2-1000-14bd-ac99cacb3a65",
+    "name": "JsonRecordSetWriter",
+    "comments": "",
+    "type": "org.apache.nifi.json.JsonRecordSetWriter",
+    "bundle": {
+     "group": "org.apache.nifi",
+     "artifact": "nifi-record-serialization-services-nar",
+     "version": "1.25.0"
+    },
+    "properties": {
+     "compression-level": "1",
+     "Pretty Print JSON": "false",
+     "compression-format": "none",
+     "Schema Write Strategy": "no-schema",
+     "suppress-nulls": "never-suppress",
+     "output-grouping": "output-array",
+     "schema-name": "${schema.name}",
+     "schema-access-strategy": "inherit-record-schema",
+     "schema-protocol-version": "1",
+     "schema-text": "${avro.schema}"
+    },
+    "propertyDescriptors": {},
+    "controllerServiceApis": [
+     {
+      "type": "org.apache.nifi.serialization.RecordSetWriterFactory",
+      "bundle": {
+       "group": "org.apache.nifi",
+       "artifact": "nifi-standard-services-api-nar",
+       "version": "1.25.0"
+      }
+     }
+    ],
+    "scheduledState": "ENABLED",
+    "bulletinLevel": "WARN",
+    "componentType": "CONTROLLER_SERVICE",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   },
+   {
+    "identifier": "097997d9-fbc6-4919-ba45-887877d9c451",
+    "instanceIdentifier": "097997d9-fbc6-4919-ba45-887877d9c451",
+    "name": "JsonTreeReader (cleaned events)",
+    "comments": "Reads what the first QueryRecord writes: timestamp, site_id, device, type, energy_kwh, voltage.",
+    "type": "org.apache.nifi.json.JsonTreeReader",
+    "bundle": {
+     "group": "org.apache.nifi",
+     "artifact": "nifi-record-serialization-services-nar",
+     "version": "1.25.0"
+    },
+    "properties": {
+     "Max String Length": "20 MB",
+     "schema-application-strategy": "SELECTED_PART",
+     "schema-name": "${schema.name}",
+     "starting-field-strategy": "ROOT_NODE",
+     "schema-access-strategy": "schema-text-property",
+     "schema-text": "{\n  \"type\": \"record\",\n  \"name\": \"energy_clean\",\n  \"fields\": [\n    {\n      \"name\": \"timestamp\",\n      \"type\": [\n        \"null\",\n        \"string\"\n      ],\n      \"default\": null\n    },\n    {\n      \"name\": \"site_id\",\n      \"type\": [\n        \"null\",\n        \"string\"\n      ],\n      \"default\": null\n    },\n    {\n      \"name\": \"device\",\n      \"type\": [\n        \"null\",\n        \"string\"\n      ],\n      \"default\": null\n    },\n    {\n      \"name\": \"type\",\n      \"type\": [\n        \"null\",\n        \"string\"\n      ],\n      \"default\": null\n    },\n    {\n      \"name\": \"energy_kwh\",\n      \"type\": [\n        \"null\",\n        \"double\"\n      ],\n      \"default\": null\n    },\n    {\n      \"name\": \"voltage\",\n      \"type\": [\n        \"null\",\n        \"double\"\n      ],\n      \"default\": null\n    }\n  ]\n}",
+     "Allow Comments": "false"
+    },
+    "propertyDescriptors": {},
+    "controllerServiceApis": [
+     {
+      "type": "org.apache.nifi.serialization.RecordReaderFactory",
+      "bundle": {
+       "group": "org.apache.nifi",
+       "artifact": "nifi-standard-services-api-nar",
+       "version": "1.25.0"
+      }
+     }
+    ],
+    "scheduledState": "ENABLED",
+    "bulletinLevel": "WARN",
+    "componentType": "CONTROLLER_SERVICE",
+    "groupIdentifier": "5806c3f1-6585-3c6d-896e-95214f39dd94"
+   }
+  ],
+  "variables": {},
+  "defaultFlowFileExpiration": "0 sec",
+  "defaultBackPressureObjectThreshold": 10000,
+  "defaultBackPressureDataSizeThreshold": "1 GB",
+  "componentType": "PROCESS_GROUP",
+  "flowFileConcurrency": "UNBOUNDED",
+  "flowFileOutboundPolicy": "STREAM_WHEN_AVAILABLE"
+ }
+}
