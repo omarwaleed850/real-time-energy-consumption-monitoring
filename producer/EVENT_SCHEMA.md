@@ -10,7 +10,7 @@
 | power_w | number | Average power in watts |
 | voltage_v | number | Voltage in volts |
 | current_a | number | Current in amperes |
-| energy_wh | number | Energy for the 10-minute interval in Wh |
+| energy_wh | number | Energy for the reading interval in Wh (1 minute for the household dataset, 10 minutes for the demo sample) |
 | location | string | Site identifier |
 | source | string | Dataset or simulation source |
 

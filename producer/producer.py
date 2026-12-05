@@ -3,9 +3,9 @@
 Stream energy readings from a CSV file to Kafka topic `energy-raw`.
 
 Supports:
-- The included demo CSV columns.
-- The UCI Appliances Energy Prediction dataset columns:
-  `date`, `Appliances`, `lights`, `T_out` (optional).
+- The household power consumption CSV (one-minute readings): `Date` (dd/mm/yyyy), `Time`,
+  `Global_active_power` (kW), `Voltage`, `Global_intensity`, `Sub_metering_1..3` (Wh).
+- The small demo CSV with deliberate quality issues (`data/energy_uncleaned.csv`).
 
 Each source row is converted into device-level JSON events plus one solar event.
 """
@@ -59,13 +59,87 @@ def number(row, *names, default=0.0):
                 pass
     return float(default)
 
+def is_household_row(row):
+    return "Global_active_power" in row
+
+def make_household_events(row, row_number):
+    """Convert one household power row (1-minute reading) into device and solar events.
+
+    Sub_metering values are Wh per minute. They are mapped onto the project's device types:
+      Sub_metering_1 (kitchen)             -> fridge-01 (refrigerator)
+      Sub_metering_2 (laundry)             -> washing-machine-01 (washing_machine)
+      Sub_metering_3 (water heater and AC) -> ac-01 (air_conditioner)
+      Remainder of the active energy       -> lights-01 (lighting)
+    so the four consumption events add up to the household's total active energy.
+    Returns [] when the row has missing values ("?" in the source data).
+    """
+    try:
+        parsed = datetime.strptime(f"{row['Date'].strip()} {row['Time'].strip()}", "%d/%m/%Y %H:%M:%S")
+        active_kw = float(row["Global_active_power"])
+        voltage = float(row["Voltage"])
+        current = float(row["Global_intensity"])
+        subs = [float(row[f"Sub_metering_{i}"]) for i in (1, 2, 3)]
+    except (KeyError, TypeError, ValueError):
+        return []
+    timestamp = parsed.replace(tzinfo=timezone.utc).isoformat()
+    total_wh = active_kw * 1000 / 60          # kW over one minute -> Wh
+    remainder_wh = max(0.0, total_wh - sum(subs))
+    readings = [
+        ("fridge-01", "refrigerator", subs[0]),
+        ("washing-machine-01", "washing_machine", subs[1]),
+        ("ac-01", "air_conditioner", subs[2]),
+        ("lights-01", "lighting", remainder_wh),
+    ]
+    events = []
+    for device_id, device_type, energy_wh in readings:
+        events.append({
+            "event_id": str(uuid.uuid4()),
+            "timestamp": timestamp,
+            "device_id": device_id,
+            "device_type": device_type,
+            "metric_type": "consumption",
+            "power_w": round(energy_wh * 60, 2),
+            "voltage_v": round(voltage, 2),
+            "current_a": round(current * energy_wh / total_wh, 3) if total_wh else 0,
+            "energy_wh": round(energy_wh, 3),
+            "location": "home-01",
+            "source": "household_power_dataset",
+            "row_number": row_number
+        })
+    events.append(solar_event(parsed.hour + parsed.minute / 60, timestamp, row_number, interval_minutes=1))
+    return events
+
+def solar_event(hour, timestamp, row_number, interval_minutes, irradiance=-1):
+    """Simulated solar generation for one interval (the datasets have no solar column)."""
+    if irradiance < 0:
+        daylight = max(0.0, math.sin(math.pi * (hour - 6) / 12)) if 6 <= hour <= 18 else 0.0
+        irradiance = 850.0 * daylight
+    solar_power_w = max(0.0, irradiance * 12.0 * 0.19)   # 12 m2 panel, 19% efficiency
+    solar_voltage_v = random.uniform(210.0, 235.0)
+    return {
+        "event_id": str(uuid.uuid4()),
+        "timestamp": timestamp,
+        "device_id": "solar-inverter-01",
+        "device_type": "solar_panel",
+        "metric_type": "generation",
+        "power_w": round(solar_power_w, 2),
+        "voltage_v": round(solar_voltage_v, 2),
+        "current_a": round(solar_power_w / solar_voltage_v, 3),
+        "energy_wh": round(solar_power_w * interval_minutes / 60, 3),
+        "solar_irradiance_wm2": round(irradiance, 2),
+        "location": "home-01",
+        "source": "simulated_solar",
+        "row_number": row_number
+    }
+
 def make_events(row, row_number):
-    """Convert one dataset row into device and solar events."""
-    timestamp = parse_timestamp(row.get("timestamp") or row.get("date"))
-    # UCI Appliances Energy Prediction values are energy in Wh per 10-minute interval.
-    appliance_wh = number(row, "appliances_wh", "Appliances", default=300)
-    lights_wh = number(row, "lights_wh", "lights", default=30)
-    temp_c = number(row, "outdoor_temp_c", "T_out", default=25)
+    """Convert one demo-CSV row (10-minute readings) into device and solar events."""
+    if is_household_row(row):
+        return make_household_events(row, row_number)
+    timestamp = parse_timestamp(row.get("timestamp"))
+    appliance_wh = number(row, "appliances_wh", default=300)
+    lights_wh = number(row, "lights_wh", default=30)
+    temp_c = number(row, "outdoor_temp_c", default=25)
     hour = datetime.fromisoformat(timestamp).hour
 
     # Split the household appliance reading into simulated device readings.
@@ -88,7 +162,7 @@ def make_events(row, row_number):
             "energy_wh": round(device_energy_wh, 3),
             "outdoor_temp_c": round(temp_c, 2),
             "location": "home-01",
-            "source": "uci_or_demo_dataset",
+            "source": "demo_dataset",
             "row_number": row_number
         })
 
@@ -108,37 +182,13 @@ def make_events(row, row_number):
         "energy_wh": round(light_energy_wh, 3),
         "outdoor_temp_c": round(temp_c, 2),
         "location": "home-01",
-        "source": "uci_or_demo_dataset",
+        "source": "demo_dataset",
         "row_number": row_number
     })
 
     # Solar production is simulated from irradiance when available.
     irradiance = number(row, "solar_irradiance_wm2", default=-1)
-    if irradiance < 0:
-        # Approximate daylight curve for the UCI dataset, which has no solar column.
-        daylight = max(0.0, math.sin(math.pi * (hour - 6) / 12)) if 6 <= hour <= 18 else 0.0
-        irradiance = 850.0 * daylight
-
-    panel_area_m2 = 12.0
-    panel_efficiency = 0.19
-    solar_power_w = max(0.0, irradiance * panel_area_m2 * panel_efficiency)
-    solar_voltage_v = random.uniform(210.0, 235.0)
-    solar_energy_wh = solar_power_w / 6  # energy generated in a 10-minute interval
-    events.append({
-        "event_id": str(uuid.uuid4()),
-        "timestamp": timestamp,
-        "device_id": "solar-inverter-01",
-        "device_type": "solar_panel",
-        "metric_type": "generation",
-        "power_w": round(solar_power_w, 2),
-        "voltage_v": round(solar_voltage_v, 2),
-        "current_a": round(solar_power_w / solar_voltage_v, 3) if solar_voltage_v else 0,
-        "energy_wh": round(solar_energy_wh, 3),
-        "solar_irradiance_wm2": round(irradiance, 2),
-        "location": "home-01",
-        "source": "simulated_solar",
-        "row_number": row_number
-    })
+    events.append(solar_event(hour, timestamp, row_number, interval_minutes=10, irradiance=irradiance))
     return events
 
 def main():

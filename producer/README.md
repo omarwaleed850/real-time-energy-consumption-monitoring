@@ -6,8 +6,9 @@ and solar generation, then publish JSON events to the Kafka topic `energy-raw`.
 
 ## Project files
 - `producer.py` — converts each CSV row into device-level events and publishes them.
-- `data/energydata_complete.csv`: the full UCI Appliances Energy Prediction dataset (19,735 rows of
-  10-minute readings, 2016-01-11 to 2016-05-27). This is the dataset the pipeline runs on.
+- `data/household_power_consumption.csv`: household electric power consumption, 10,080 rows of
+  one-minute readings (7 days, 2010-11-19 21:03 to 2010-11-26 21:02). This is the dataset the
+  pipeline runs on.
 - `data/energy_uncleaned.csv`: small 49-row sample with deliberate data-quality issues (missing
   cells, `unknown` / `N/A` text, a duplicate row, a `not-a-date` timestamp, a 99999 Wh outlier,
   negative values, padded whitespace). Kept as the dirty input for the cleaning demo.
@@ -29,7 +30,7 @@ Each Kafka message is one JSON event. Example:
   "energy_wh": 141.733,
   "outdoor_temp_c": 24.5,
   "location": "home-01",
-  "source": "uci_or_demo_dataset",
+  "source": "household_power_dataset",
   "row_number": 1
 }
 ```
@@ -75,15 +76,16 @@ This prints the JSON events that would be sent.
 
 ## 4. Send events to Kafka
 ```bash
-python producer.py --csv data/energydata_complete.csv --broker localhost:9092 --topic energy-raw --interval 0.2
+python producer.py --csv data/household_power_consumption.csv --broker localhost:9092 --topic energy-raw --interval 0.02
 ```
 - `--csv`: which dataset to stream. The default is `data/energy_uncleaned.csv` (the 49-row dirty
-  sample); pass the UCI file to run on the full dataset.
-- `--interval 0.2`: wait 0.2 seconds after each source row, so the whole 19,735-row dataset
-  streams in about an hour like a live feed. Use `--interval 0` to push it all in seconds.
+  sample); pass the household file to run on the full dataset.
+- `--interval 0.02`: wait 0.02 seconds after each source row, so the whole 10,080-row dataset
+  streams in about 3.5 minutes. Use `--interval 1` for a slower live-feed look (about 2.8 hours),
+  or `--interval 0` to push it all in seconds.
 - `--loop`: replay the CSV continuously after the last row.
 - Stop with `Ctrl+C`.
-- Each CSV row becomes five Kafka events, so one full pass of the UCI dataset is 98,675 events.
+- Each CSV row becomes five Kafka events, so one full pass of the household dataset is 50,400 events (10,080 rows x 5).
 
 To stream the dirty sample instead:
 ```bash
@@ -101,21 +103,31 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic energy-raw -
 On Windows, the script may be named `kafka-console-consumer.bat`.
 
 ## 6. Dataset format
-`data/energydata_complete.csv` is the UCI **Appliances Energy Prediction** dataset
-(19,735 rows, 10-minute intervals, from 2016-01-11 to 2016-05-27), downloaded from
-https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction
-The code reads these columns:
-- `date` — timestamp
-- `Appliances` — appliance energy in Wh per 10-minute interval
-- `lights` — lighting energy in Wh per 10-minute interval
-- `T_out` — outdoor temperature (optional)
+`data/household_power_consumption.csv` has one reading per minute with these columns:
+- `Date` (dd/mm/yyyy) and `Time` (hh:mm:ss): combined into the event `timestamp` (treated as UTC)
+- `Global_active_power` (kW): converted to energy per minute, Wh = kW x 1000 / 60
+- `Voltage` (V): `voltage_v`
+- `Global_intensity` (A): split across devices in proportion to their energy
+- `Sub_metering_1/2/3` (Wh per minute): device readings, mapped as below
 
-Run it with `--csv data/energydata_complete.csv` (see step 4).
+| Source | Device in the pipeline | device_type |
+|---|---|---|
+| Sub_metering_1 (kitchen) | fridge-01 | refrigerator |
+| Sub_metering_2 (laundry) | washing-machine-01 | washing_machine |
+| Sub_metering_3 (water heater and AC) | ac-01 | air_conditioner |
+| Active energy not covered by the three sub-meters | lights-01 | lighting |
 
-The UCI dataset does not contain solar generation readings. The producer therefore simulates
-solar output using an approximate daylight curve when `solar_irradiance_wm2` is absent.
-The small `data/energy_uncleaned.csv` file is generated sample data with deliberate quality
-issues, not an original UCI download.
+The device names are the project's existing ones (the NiFi flow only accepts these device types),
+so the mapping is an approximation: the kitchen circuit stands in for the refrigerator and the
+unmetered remainder stands in for lighting. The four consumption events add up to the household's
+total active energy for that minute. Rows with missing values (`?`) are skipped.
+
+The dataset has no solar column, so the producer simulates solar output with an approximate
+daylight curve (12 m2 panel, 19% efficiency).
+
+`data/energy_uncleaned.csv` is generated sample data with deliberate quality issues. It keeps its
+own format (10-minute readings, 5 events per row, 245 events per pass) and is used for the NiFi
+cleaning demo.
 
 ## Notes for integration
 - Topic: `energy-raw`
