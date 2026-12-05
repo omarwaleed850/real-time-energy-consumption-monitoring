@@ -20,7 +20,7 @@ Data Source -> Kafka (energy-raw) -> NiFi (ETL) -> Kafka (energy-clean) -> Spark
 | Folder | Part |
 |--------|------|
 | `docker-compose.yml` | Infrastructure: Zookeeper, Kafka, PostgreSQL, NiFi, and the producer service |
-| `nifi/` | NiFi flow (`flow.json.gz`) |
+| `nifi/` | NiFi flow definition (`flow.json`) |
 | `producer/` | Data producer: CSV -> JSON events -> Kafka `energy-raw` (also runs as the `producer` service) |
 | `spark-a-peak-renewable/` | Spark A: peak usage hours + renewable vs consumption |
 | `spark-b-devices-voltage/` | Spark B: per-device consumption + voltage stats and alerts |
@@ -88,7 +88,12 @@ docker exec -it postgres psql -U energy -d energy_db -c "SELECT 1;"
 ### 4. Open NiFi
 
 NiFi takes 2-3 minutes to start: http://localhost:8080/nifi
-Import `nifi/flow.json.gz` as a new process group.
+Import `nifi/flow.json` as a new process group.
+
+Before the flow moves any data, enable its controller services: inside the new process group,
+right-click the canvas, choose **Configure**, open the **Controller Services** tab, select
+`JsonTreeReader`, `JsonTreeReader (cleaned events)` and `JsonRecordSetWriter`, and click **Enable**.
+Then right-click the canvas and **Start** the process group.
 
 ### 5. Create the database tables
 
